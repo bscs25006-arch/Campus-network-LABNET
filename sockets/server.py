@@ -1,8 +1,8 @@
 import socket
 
-HOST = "0.0.0.0" 
+HOST = "0.0.0.0"
 PORT = 9000
-SERVER_IP = "192.168.100.13"   
+SERVER_IP = "192.168.152.196"   
 
 srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
