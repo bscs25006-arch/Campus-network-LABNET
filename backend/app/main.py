@@ -7,7 +7,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import models  # noqa: F401  (registers the tables)
 from .database import Base, engine
 from .responses import fail
-from .routers import system, auth
+from .routers import system, auth, admin
 
 
 @asynccontextmanager
@@ -23,6 +23,7 @@ app = FastAPI(title="LabNet: Campus Lab Subnets and PC Availability", lifespan=l
 
 app.include_router(system.router)
 app.include_router(auth.router)
+app.include_router(admin.router)
 
 
 # ---------- consistent JSON errors ----------
