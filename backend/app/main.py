@@ -1,7 +1,9 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 import time
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -11,7 +13,20 @@ from .models import AccessLog
 from . import models  # noqa: F401  (registers the tables)
 from .database import Base, engine
 from .responses import fail
-from .routers import system, auth, admin
+from .config import CHECK_EVERY_S
+from .routers import system, auth, admin, labs, heartbeat
+from .services import housekeeping_once
+
+
+# ---------- background task (Aisha, task B4) ----------
+async def housekeeping_loop():
+    """Every CHECK_EVERY_S seconds: expire old bookings and delete old heartbeats."""
+    while True:
+        try:
+            await run_in_threadpool(housekeeping_once)
+        except Exception as e:
+            print("housekeeping failed:", e)
+        await asyncio.sleep(CHECK_EVERY_S)
 
 
 @asynccontextmanager
@@ -20,7 +35,9 @@ async def lifespan(app: FastAPI):
         Base.metadata.create_all(bind=engine)
     except Exception as e:  # app still starts, /health will show database: false
         print("Could not create tables (is PostgreSQL running?):", e)
+    task = asyncio.create_task(housekeeping_loop())   # start the background task
     yield
+    task.cancel()                                     # stop it when the server stops
 
 
 app = FastAPI(title="LabNet: Campus Lab Subnets and PC Availability", lifespan=lifespan)
@@ -64,6 +81,8 @@ app.add_middleware(ConnectionLogMiddleware)
 app.include_router(system.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(labs.router)
+app.include_router(heartbeat.router)
 
 
 # ---------- consistent JSON errors ----------
