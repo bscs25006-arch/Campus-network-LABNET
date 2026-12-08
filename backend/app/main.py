@@ -3,6 +3,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+import time
+from starlette.middleware.base import BaseHTTPMiddleware
+from .database import SessionLocal
+from .models import AccessLog
 
 from . import models  # noqa: F401  (registers the tables)
 from .database import Base, engine
@@ -20,6 +24,42 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="LabNet: Campus Lab Subnets and PC Availability", lifespan=lifespan)
+class ConnectionLogMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        start_time = time.time()
+
+        client_ip = request.client.host if request.client else "unknown"
+        client_port = request.client.port if request.client else None
+
+        origin = "LOCAL" if client_ip in ("127.0.0.1", "::1") else "REMOTE"
+
+        response = await call_next(request)
+
+        response_ms = int((time.time() - start_time) * 1000)
+
+        db = SessionLocal()
+        try:
+            log = AccessLog(
+                client_ip=client_ip,
+                client_port=client_port,
+                origin=origin,
+                method=request.method,
+                endpoint=request.url.path,
+                status_code=response.status_code,
+                response_ms=response_ms
+            )
+            db.add(log)
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            print("Connection log error:", e)
+        finally:
+            db.close()
+
+        return response
+
+
+app.add_middleware(ConnectionLogMiddleware)
 
 app.include_router(system.router)
 app.include_router(auth.router)

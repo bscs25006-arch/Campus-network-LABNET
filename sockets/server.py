@@ -1,6 +1,6 @@
 import socket
 
-HOST = "0.0.0.0"
+HOST = "127.0.0.1"
 PORT = 9000
 SERVER_IP = "192.168.152.196"   
 
