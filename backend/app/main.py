@@ -1,5 +1,9 @@
 import asyncio
 from contextlib import asynccontextmanager
+from .netinfo import client_info
+import jwt
+from .netinfo import client_info
+from .security import decode_token
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -41,18 +45,29 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="LabNet: Campus Lab Subnets and PC Availability", lifespan=lifespan)
+
 class ConnectionLogMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        if request.url.path == "/api/v1/heartbeat":
+            return await call_next(request)
+
         start_time = time.time()
 
-        client_ip = request.client.host if request.client else "unknown"
-        client_port = request.client.port if request.client else None
-
-        origin = "LOCAL" if client_ip in ("127.0.0.1", "::1") else "REMOTE"
+        client_ip, client_port, origin = client_info(request)
 
         response = await call_next(request)
 
         response_ms = int((time.time() - start_time) * 1000)
+
+        user_id = None
+        token = request.cookies.get("token")
+
+        if token:
+            try:
+                claims = decode_token(token)
+                user_id = int(claims["sub"])
+            except (jwt.PyJWTError, ValueError, TypeError, KeyError):
+                user_id = None
 
         db = SessionLocal()
         try:
@@ -63,7 +78,8 @@ class ConnectionLogMiddleware(BaseHTTPMiddleware):
                 method=request.method,
                 endpoint=request.url.path,
                 status_code=response.status_code,
-                response_ms=response_ms
+                response_ms=response_ms,
+                user_id=user_id
             )
             db.add(log)
             db.commit()
