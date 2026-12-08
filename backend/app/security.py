@@ -45,3 +45,22 @@ def encrypt_text(plain: str) -> str:
 
 def decrypt_text(token: str) -> str:
     return _fernet().decrypt(token.encode()).decode()
+
+
+
+
+
+
+# ---- PC keys (Aisha, task B3) ----
+# A PC key is long and random, so a fast SHA-256 hash is enough (passwords need bcrypt).
+# Only the hash is stored; the key itself is shown to the admin once.
+import hashlib
+import secrets
+
+
+def new_pc_key() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def hash_key(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
