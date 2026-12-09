@@ -3,3 +3,10 @@ __pycache__/
 *.pyc
 venv/
 .venv/
+# Sensitive login and session files
+/login.json
+/register.json
+/cookies.txt
+/user_cookies.txt
+/userlogin.json
+/backend/userlogin.json
