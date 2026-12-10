@@ -1,0 +1,11 @@
+# VM1 (bscs25006-web): static IP on the host-only adapter. No gateway: the lab network is on-link.
+# The NAT adapter (usually enp0s3) keeps its own DHCP config from the installer, for apt only.
+# Check the host-only adapter's name with "ip link" and change enp0s8 below if it differs.
+# Install: sudo cp 60-lab.yaml /etc/netplan/ && sudo chmod 600 /etc/netplan/60-lab.yaml && sudo netplan apply
+network:
+  version: 2
+  ethernets:
+    enp0s8:
+      dhcp4: false
+      addresses:
+        - 192.168.6.10/24

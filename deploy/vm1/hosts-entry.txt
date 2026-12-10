@@ -1,0 +1,2 @@
+# Add this line to /etc/hosts on VM1:
+192.168.6.20    api.lab.local
