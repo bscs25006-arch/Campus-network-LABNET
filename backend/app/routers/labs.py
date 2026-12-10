@@ -7,7 +7,6 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from ..config import BOOKING_HOLD_MIN
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import Booking, Lab, Pc, User
@@ -16,6 +15,8 @@ from ..schemas import BookingIn
 from ..services import active_booking_pc_ids, lab_to_dict, pc_status, pc_to_dict, utcnow
 
 router = APIRouter(prefix="/api/v1", tags=["labs and bookings (students)"])
+
+ALLOWED_DURATIONS = (15, 30, 60)   # minutes a booking can hold a PC
 
 
 @router.get("/labs")
@@ -55,10 +56,17 @@ def lab_pcs(lab_id: int, user: User = Depends(get_current_user), db: Session = D
 @router.post("/bookings")
 def create_booking(body: BookingIn, user: User = Depends(get_current_user),
                    db: Session = Depends(get_db)):
-    """Reserve a free PC for BOOKING_HOLD_MIN minutes (15 by default)."""
+    """Reserve a free PC for 15, 30 or 60 minutes, with a short purpose."""
     pc = db.get(Pc, body.pc_id)
     if pc is None:
         raise HTTPException(status_code=404, detail="PC not found")
+
+    if body.duration_min not in ALLOWED_DURATIONS:
+        raise HTTPException(status_code=400, detail="Duration must be 15, 30 or 60 minutes")
+
+    purpose = body.purpose.strip()
+    if len(purpose) < 3:
+        raise HTTPException(status_code=400, detail="Please write a purpose of at least 3 characters")
 
     now = utcnow()
 
@@ -75,7 +83,8 @@ def create_booking(body: BookingIn, user: User = Depends(get_current_user),
         raise HTTPException(status_code=400, detail=f"PC is {status}, only free PCs can be booked")
 
     booking = Booking(user_id=user.id, pc_id=pc.id, starts_at=now,
-                      ends_at=now + timedelta(minutes=BOOKING_HOLD_MIN), state="active")
+                      ends_at=now + timedelta(minutes=body.duration_min), state="active",
+                      duration_min=body.duration_min, purpose=purpose)
     db.add(booking)
     db.commit()
     db.refresh(booking)
@@ -86,6 +95,8 @@ def create_booking(body: BookingIn, user: User = Depends(get_current_user),
         "hostname": pc.hostname,
         "starts_at": booking.starts_at,
         "ends_at": booking.ends_at,
+        "duration_min": booking.duration_min,
+        "purpose": booking.purpose,
         "state": booking.state,
     }, 201)
 
@@ -102,8 +113,11 @@ def my_bookings(user: User = Depends(get_current_user), db: Session = Depends(ge
             "id": booking.id,
             "pc_id": booking.pc_id,
             "hostname": pc.hostname if pc else None,
+            "lab_id": pc.lab_id if pc else None,
             "starts_at": booking.starts_at,
             "ends_at": booking.ends_at,
+            "duration_min": booking.duration_min,
+            "purpose": booking.purpose,
             "state": booking.state,
         })
     return ok(result)

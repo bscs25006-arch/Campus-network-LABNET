@@ -48,3 +48,5 @@ class HeartbeatIn(BaseModel):
 
 class BookingIn(BaseModel):
     pc_id: int = Field(ge=1)
+    duration_min: int = Field(default=15)                     # 15, 30 or 60
+    purpose: str = Field(min_length=3, max_length=200)        # e.g. "DCN lab assignment"

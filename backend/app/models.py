@@ -67,6 +67,8 @@ class Booking(Base):
     starts_at = Column(DateTime(timezone=True), default=now)
     ends_at = Column(DateTime(timezone=True), nullable=False)
     state = Column(String(10), nullable=False, default="active")  # active | used | expired | cancelled
+    duration_min = Column(Integer, nullable=False, default=15)     # 15, 30 or 60 (chosen on the form)
+    purpose = Column(String(200), nullable=False, default="")      # why the student needs the PC
 
 
 class AccessLog(Base):

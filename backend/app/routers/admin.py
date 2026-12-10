@@ -242,6 +242,8 @@ def all_bookings(db: Session = Depends(get_db)):
             "pc": pc.hostname if pc else None,
             "starts_at": booking.starts_at,
             "ends_at": booking.ends_at,
+            "duration_min": booking.duration_min,
+            "purpose": booking.purpose,
             "state": booking.state,
         })
     return ok(result)
