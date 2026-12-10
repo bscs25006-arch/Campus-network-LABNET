@@ -25,4 +25,12 @@ def health():
 @router.get("/whoami")
 def whoami(request: Request):
     ip, port, origin = client_info(request)
-    return ok({"client_ip": ip, "client_port": port, "server_ip": SERVER_IP, "origin": origin.lower()})
+
+    return ok({
+        "client_ip": ip,
+        "client_port": port,
+        "server_ip": SERVER_IP,
+        "origin": origin.lower(),
+        "x_real_ip": request.headers.get("x-real-ip"),
+        "x_forwarded_for": request.headers.get("x-forwarded-for")
+    })
