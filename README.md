@@ -76,6 +76,20 @@ Requirements: Python 3.12 and PostgreSQL 16, with PostgreSQL listening on 127.0.
 
    The API is at `http://<server-ip>:8000/api/v1/` and the interactive docs at `http://<server-ip>:8000/docs`.
 
+## Frontend (Phase 2)
+
+Vue 3 + Vite with vue-router and plain `fetch`, in `frontend/`. Needs Node.js 20.19 or newer.
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173, /api is proxied to http://127.0.0.1:8000
+npm run build      # production build in frontend/dist (copied to VM1)
+```
+
+The frontend only uses relative URLs (`/api/v1/...`): Vite forwards them in development and Nginx on VM1
+forwards them on the VMs. Deployment steps for the VMs are in `deploy/vm1/` and `deploy/vm2/`.
+
 ## Main API routes
 
 | Route | Methods | Access | Purpose |
@@ -85,7 +99,7 @@ Requirements: Python 3.12 and PostgreSQL 16, with PostgreSQL listening on 127.0.
 | `/api/v1/auth/register`, `/login`, `/logout` | POST | public | Accounts; login sets an HttpOnly JWT cookie |
 | `/api/v1/auth/me`, `/change-password` | GET, POST | logged in | Current user; change password |
 | `/api/v1/labs`, `/api/v1/labs/{id}/pcs` | GET | logged in | Labs with PC status counts; PCs in a lab |
-| `/api/v1/bookings` | GET, POST, DELETE | logged in | Book a free PC for 15 minutes; list or cancel |
+| `/api/v1/bookings` | GET, POST, DELETE | logged in | Book a free PC for 15, 30 or 60 minutes with a purpose; list or cancel |
 | `/api/v1/admin/campus` | GET, PUT | admin | Campus address block |
 | `/api/v1/admin/labs` | GET, POST, PATCH, DELETE | admin | Manage labs |
 | `/api/v1/admin/plan` | POST | admin | Run the VLSM planner |
