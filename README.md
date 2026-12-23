@@ -151,3 +151,62 @@ python test_vlsm.py
 - JWT (HS256, 20 minutes) is sent only in an HttpOnly, SameSite=strict cookie.
 - Secrets come from `.env`, which is listed in `.gitignore` and never committed.
 - PostgreSQL accepts connections from 127.0.0.1 only.
+
+
+## Phase 2: VM Deployment
+
+The application is deployed using two Ubuntu Server virtual machines connected through a Host-only network.
+
+### Network Architecture
+
+| Component | VM1 | VM2 |
+|---|---|---|
+| Responsibility | Frontend and Nginx | Backend and Database |
+| Static IP | `192.168.6.10` | `192.168.6.20` |
+| Network | `192.168.6.0/24` | `192.168.6.0/24` |
+| Main Service | Nginx | Gunicorn + FastAPI |
+| Port | 80 | 8000 |
+| Database | — | PostgreSQL (local only) |
+
+### VM2: Backend Deployment (Noor)
+
+- Ubuntu Server 24.04
+- Hostname: `bscs25006-api`
+- Static IP: `192.168.6.20`
+- PostgreSQL 16 configured locally.
+- Database: `planner_db`
+- Backend deployed using Gunicorn with Uvicorn workers.
+- Backend managed by systemd service: `labnet-backend`.
+- Backend listens on `192.168.6.20:8000`.
+
+Useful endpoints:
+
+- Health: `http://192.168.6.20:8000/api/v1/health`
+- API documentation: `http://192.168.6.20:8000/docs`
+- Client information: `http://192.168.6.20:8000/api/v1/whoami`
+
+### VM1: Frontend and Nginx Deployment (Aisha)
+
+- Ubuntu Server configuration.
+- Static IP: `192.168.6.10`.
+- Vue frontend production build.
+- Nginx installation and configuration.
+- Nginx serves the frontend files.
+- Nginx forwards `/api/` requests to `http://192.168.6.20:8000`.
+- Local hostname configuration for `api.lab.local`.
+
+### Integration Testing
+
+After configuring both VMs, the following tests will be performed:
+
+1. Verify VM1-to-VM2 network connectivity.
+2. Verify backend health API through Nginx.
+3. Open the frontend through VM1.
+4. Test user registration and login.
+5. Test booking and other API requests.
+6. Verify client IP forwarding using `/api/v1/whoami`.
+7. Verify logout and authentication.
+
+Both VMs must be running and connected to the same Host-only network during integration testing.
+
+**Note:** VM1 deployment and final integration tests must be verified before marking them complete.
