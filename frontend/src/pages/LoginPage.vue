@@ -60,6 +60,8 @@ async function login() {
 
     message.value = "Login successful!";
 
+    window.dispatchEvent(new Event("auth-changed"));
+
     await router.push("/labs");
   } catch (err) {
     error.value = err.message || "Login failed.";

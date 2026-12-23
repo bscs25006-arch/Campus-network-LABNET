@@ -2,7 +2,8 @@
 <template>
   <div class="userbox">
     <template v-if="user">
-      <span>{{ user.email }}</span>
+      <span class="email">{{ user.email }}</span>
+
       <span class="role">{{ user.role }}</span>
 
       <RouterLink to="/change-password">
@@ -13,18 +14,22 @@
         Admin
       </RouterLink>
 
-      <button @click="logout">Log out</button>
+      <button class="logout-btn" @click="logout">
+        Log out
+      </button>
     </template>
 
     <template v-else>
       <RouterLink to="/login">Log in</RouterLink>
-      <RouterLink to="/register">Register</RouterLink>
+      <RouterLink to="/register" class="register-btn">
+        Register
+      </RouterLink>
     </template>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { api } from "../api";
 
@@ -43,33 +48,73 @@ async function logout() {
   try {
     await api("/auth/logout", "POST");
     user.value = null;
+    window.dispatchEvent(new Event("auth-changed"));
     await router.push("/login");
   } catch (err) {
     console.error(err);
   }
 }
 
-onMounted(loadUser);
+onMounted(() => {
+  loadUser();
+  window.addEventListener("auth-changed", loadUser);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("auth-changed", loadUser);
+});
 </script>
 
 <style scoped>
 .userbox {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.email {
+  color: #ffffff;
+  font-weight: 500;
 }
 
 .role {
+  color: #bfdbfe;
   font-size: 12px;
-  background: #e5e7eb;
-  padding: 4px 8px;
-  border-radius: 10px;
+  text-transform: capitalize;
+  background: #1e3a5f;
+  padding: 5px 10px;
+  border-radius: 20px;
 }
 
-button {
+.userbox a {
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.userbox a:hover {
+  color: #93c5fd;
+}
+
+.logout-btn,
+.register-btn {
+  color: #ffffff;
+  background: transparent;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  padding: 6px 10px;
+  text-decoration: none;
+}
+
+.logout-btn:hover,
+.register-btn:hover {
+  background: #2563eb;
+  border-color: #2563eb;
 }
 </style>
-
