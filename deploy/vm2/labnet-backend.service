@@ -1,0 +1,16 @@
+[Unit]
+Description=LabNet Backend Service
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=labnet
+Group=labnet
+WorkingDirectory=/home/labnet/campus-network-LABNET/backend
+Environment="PATH=/home/labnet/campus-network-LABNET/backend/venv/bin"
+ExecStart=/home/labnet/campus-network-LABNET/backend/venv/bin/gunicorn app.main:app -k uvicorn.workers.UvicornWorker --workers 2 --bind 192.168.6.20:8000 --access-logfile -
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
